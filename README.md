@@ -1,189 +1,43 @@
-# HelpD Logistics Support App
-**Built with: deepseek-v4.1-flash via Hermes Agent on September 14, 2026**
+# HelpD
 
-A modern, multilingual logistics support application designed for factory workers, FLS (First Line Support), and administrators. Built with Next.js 15, React 19, TypeScript, and Tailwind CSS.
+HelpD is a multilingual factory logistics support **prototype** for workers, first-line support (FLS), and administrators. It is built with Next.js 15, React 19, TypeScript, Tailwind CSS, and next-intl. English, German, Spanish, and Italian message catalogs are included.
 
-## 🚀 Features
+## Current status
 
-- **Multi-language Support**: English, German, Spanish, and Italian
-- **Role-based Access**: Worker, FLS, and Admin interfaces
-- **Real-time Issue Tracking**: Report and monitor production issues
-- **PWA Support**: Progressive Web App with offline capabilities
-- **Responsive Design**: Mobile-first design for factory floor use
-- **Local Storage**: Data persistence without external database
+The worker interface is a local demonstration. The FLS interface currently uses mock data, and the admin Reset/Save settings controls do not persist settings. There is no authentication, shared backend, or production data synchronization; browser-local data is not shared between users or devices. Do not use this prototype for operational incident handling. The PWA service worker provides caching, not a complete or guaranteed offline application.
 
-## 🛠️ Tech Stack
+## Run locally
 
-- **Frontend**: Next.js 15, React 19, TypeScript
-- **Styling**: Tailwind CSS
-- **Internationalization**: next-intl
-- **PWA**: next-pwa
-- **Icons**: Lucide React
-- **Build Tool**: Next.js App Router
+Requires Node.js 20 or newer and npm.
 
-## 📱 User Roles
-
-### 👷 Worker Interface
-- Report production issues
-- Track issue duration
-- Request FLS assistance
-- Add notes to issues
-- Select workplace station
-
-### 👨‍💼 FLS Interface
-- Monitor active issues
-- Escalate critical problems
-- Add resolution notes
-- Track issue history
-- Real-time updates
-
-### 👑 Admin Interface
-- System overview dashboard
-- Issue type management
-- Workplace configuration
-- Escalated issue handling
-- Performance analytics
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 18+ 
-- npm or yarn
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <your-repo-url>
-   cd helpd
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Run development server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open your browser**
-   Navigate to [http://localhost:3000](http://localhost:3000)
-
-### Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-
-## 🌍 Internationalization
-
-The app supports multiple languages:
-- **English** (`/en`) - Default language
-- **German** (`/de`) - Deutsch
-- **Spanish** (`/es`) - Español  
-- **Italian** (`/it`) - Italiano
-
-Language files are located in `messages/` directory.
-
-## 📁 Project Structure
-
-```
-helpd/
-├── app/                    # Next.js App Router
-│   ├── [locale]/          # Localized routes
-│   │   ├── admin/         # Admin interface
-│   │   ├── fls/           # FLS interface
-│   │   ├── worker/        # Worker interface
-│   │   └── layout.tsx     # Localized layout
-│   ├── globals.css        # Global styles
-│   └── layout.tsx         # Root layout
-├── components/             # Reusable components
-├── messages/               # Translation files
-├── i18n/                  # Internationalization config
-├── public/                 # Static assets
-└── package.json           # Dependencies
+```sh
+npm ci
+npm run dev
 ```
 
-## 🔧 Configuration
+Open `http://localhost:3000`; the middleware selects the default English locale. Direct routes include `/en/worker`, `/en/fls`, and `/en/admin`; locale prefixes `/de`, `/es`, and `/it` are also supported.
 
-### Environment Variables
-No environment variables required for basic functionality.
-
-### PWA Configuration
-- Service worker automatically generated
-- Offline support enabled
-- App manifest included
-
-## 🚀 Deployment
-
-### Build for Production
-```bash
+```sh
+npm run lint
+npx tsc --noEmit
 npm run build
+npm start
 ```
 
-### Static Export (for static hosting)
-The app is configured for static export and can be deployed to:
-- Vercel
-- Netlify
-- GitHub Pages
-- Any static hosting service
+No environment variables are required for the current local prototype. `npm start` serves the most recent production build.
 
-### Hostinger Deployment
-For Hostinger hosting, additional configuration may be required due to Node.js limitations.
+## Project layout
 
-## 🧪 Testing
+- `app/[locale]/`: localized home, worker, FLS, and admin screens
+- `messages/`: English, German, Spanish, and Italian translations
+- `i18n/`, `middleware.ts`: locale configuration and routing
+- `public/`: PWA manifest, icons, and generated service-worker assets
+- `.github/workflows/deploy.yml`: CI checks and optional guarded Vercel CLI deployment
 
-1. **Start the development server**
-   ```bash
-   npm run dev
-   ```
+## Deployment
 
-2. **Test different user roles**
-   - Navigate to `/en/worker` for worker interface
-   - Navigate to `/en/fls` for FLS interface
-   - Navigate to `/en/admin` for admin interface
+The supported deployment target is a Node.js host that supports Next.js (for example, Vercel). Run `npm run build` before deploying. The repository does not configure a static export, PHP backend, Docker image, or Netlify adapter; the existing deployment guide is limited to this supported setup. The CI workflow runs install, lint, TypeScript checking, and build. Its Vercel CLI step only runs on `main` when all required secrets are configured; no deployment is performed by local checks.
 
-3. **Test language switching**
-   - Use the language switcher in the header
-   - Verify all content is properly translated
+## License
 
-4. **Test PWA features**
-   - Install the app on mobile devices
-   - Test offline functionality
-
-## 🐛 Known Issues
-
-- None currently identified
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
-
-## 📄 License
-
-This project is licensed under the MIT License.
-
-## 🆘 Support
-
-For support and questions:
-- Create an issue in the repository
-- Contact the development team
-
-## 🔄 Version History
-
-- **v0.1.0** - Initial release with core functionality
-  - Multi-language support
-  - Role-based interfaces
-  - Issue tracking system
-  - PWA capabilities
-
----
-
-**Built with ❤️ for modern logistics operations**
+See [LICENSE](LICENSE).
