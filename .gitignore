@@ -181,3 +181,12 @@ jspm_packages/
 
 # TernJS port file
 .tern-port
+
+# Generated service worker (Serwist build output)
+public/sw.js
+public/sw.js.map
+public/swe-worker-*.js
+public/workbox-*.js
+
+# TypeScript build info
+*.tsbuildinfo
