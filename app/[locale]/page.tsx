@@ -38,7 +38,7 @@ export default function HomePage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <div className="max-w-4xl w-full">
         {/* Header */}
         <div className="text-center mb-12">
@@ -73,7 +73,7 @@ export default function HomePage() {
 
         {/* Status Indicator */}
         <div className="mt-12 text-center">
-          <div className="inline-flex items-center space-x-2 bg-white px-4 py-2 rounded-full shadow-sm">
+          <div className="inline-flex items-center space-x-2 bg-white px-4 py-2 rounded-full shadow-xs">
             <div className="status-indicator status-green"></div>
             <span className="text-sm text-gray-600">{t('app.onlineMode')}</span>
           </div>

@@ -111,7 +111,14 @@
     "icon": "Symbol",
     "iconPlaceholder": "🔧",
     "editIssueType": "Problem-Typ bearbeiten",
-    "updateIssueType": "Problem-Typ aktualisieren"
+    "updateIssueType": "Problem-Typ aktualisieren",
+    "escalatedIssues": "Eskalierte Probleme",
+    "escalatedBy": "Eskaliert von",
+    "escalatedCount": "{count, plural, one {# Problem eskaliert} other {# Probleme eskaliert}}",
+    "noEscalatedIssues": "Keine eskalierten Probleme",
+    "escalatedEmptyHint": "Von FLS eskalierte Probleme erscheinen hier zur Prüfung durch die Administration.",
+    "workerLabel": "Mitarbeiter",
+    "flsLabel": "FLS"
   },
   "issueTypes": {
     "noMaterials": "Keine Materialien",
@@ -151,6 +158,30 @@
     "cancel": "Abbrechen",
     "confirm": "Bestätigen",
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "loading": "Probleme werden geladen..."
+  },
+  "a11y": {
+    "dismissError": "Fehlermeldung schließen",
+    "goHome": "Zur Startseite",
+    "selectStation": "Station {station} auswählen",
+    "reportIssue": "Problem {issue} melden",
+    "searchIssues": "Probleme durchsuchen",
+    "addNotes": "Notizen zum aktuellen Problem hinzufügen",
+    "requestHelp": "Hilfe vom FLS anfordern",
+    "stopTimer": "Aktuellen Timer stoppen",
+    "closeDialog": "Dialog schließen",
+    "addFlsNotes": "FLS-Notizen hinzufügen",
+    "takePhoto": "Foto des Problems aufnehmen",
+    "escalate": "Problem an die Administration eskalieren",
+    "saveFlsNotes": "FLS-Notizen speichern",
+    "resolveIssue": "Dieses Problem lösen",
+    "issueDescription": "Problembeschreibung",
+    "viewIssue": "Details zu {issue} an Station {station} anzeigen",
+    "filterBy": "Nach {status} filtern",
+    "languageMenu": "Sprachauswahl",
+    "currentLanguage": "Aktuelle Sprache: {language}. Klicken, um die Sprache zu ändern.",
+    "editIssueType": "{type} bearbeiten",
+    "deleteIssueType": "{type} löschen"
   }
 }

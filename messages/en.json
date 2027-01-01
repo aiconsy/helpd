@@ -111,7 +111,14 @@
     "icon": "Icon",
     "iconPlaceholder": "🔧",
     "editIssueType": "Edit Issue Type",
-    "updateIssueType": "Update Issue Type"
+    "updateIssueType": "Update Issue Type",
+    "escalatedIssues": "Escalated Issues",
+    "escalatedBy": "Escalated By",
+    "escalatedCount": "{count, plural, one {# issue escalated} other {# issues escalated}}",
+    "noEscalatedIssues": "No Escalated Issues",
+    "escalatedEmptyHint": "Issues escalated by FLS will appear here for admin review.",
+    "workerLabel": "Worker",
+    "flsLabel": "FLS"
   },
   "issueTypes": {
     "noMaterials": "No Materials",
@@ -151,6 +158,30 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "loading": "Loading issues..."
+  },
+  "a11y": {
+    "dismissError": "Dismiss error",
+    "goHome": "Go to home page",
+    "selectStation": "Select station {station}",
+    "reportIssue": "Report {issue} issue",
+    "searchIssues": "Search issues",
+    "addNotes": "Add notes to current issue",
+    "requestHelp": "Request help from FLS",
+    "stopTimer": "Stop current timer",
+    "closeDialog": "Close dialog",
+    "addFlsNotes": "Add FLS notes",
+    "takePhoto": "Take photo of issue",
+    "escalate": "Escalate issue to administrator",
+    "saveFlsNotes": "Save FLS notes",
+    "resolveIssue": "Resolve this issue",
+    "issueDescription": "Issue description",
+    "viewIssue": "View details for {issue} at station {station}",
+    "filterBy": "Filter by {status}",
+    "languageMenu": "Language options",
+    "currentLanguage": "Current language: {language}. Click to change language.",
+    "editIssueType": "Edit {type}",
+    "deleteIssueType": "Delete {type}"
   }
 }

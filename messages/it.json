@@ -111,7 +111,14 @@
     "icon": "Icona",
     "iconPlaceholder": "🔧",
     "editIssueType": "Modifica tipo problema",
-    "updateIssueType": "Aggiorna tipo problema"
+    "updateIssueType": "Aggiorna tipo problema",
+    "escalatedIssues": "Segnalazioni escalate",
+    "escalatedBy": "Escalata da",
+    "escalatedCount": "{count, plural, one {# segnalazione escalata} other {# segnalazioni escalate}}",
+    "noEscalatedIssues": "Nessuna segnalazione escalata",
+    "escalatedEmptyHint": "Le segnalazioni escalate da FLS appariranno qui per la revisione da parte degli amministratori.",
+    "workerLabel": "Operatore",
+    "flsLabel": "FLS"
   },
   "issueTypes": {
     "noMaterials": "Nessun materiale",
@@ -151,6 +158,30 @@
     "cancel": "Annulla",
     "confirm": "Conferma",
     "yes": "Sì",
-    "no": "No"
+    "no": "No",
+    "loading": "Caricamento segnalazioni..."
+  },
+  "a11y": {
+    "dismissError": "Chiudi il messaggio di errore",
+    "goHome": "Vai alla pagina iniziale",
+    "selectStation": "Seleziona la stazione {station}",
+    "reportIssue": "Segnala: {issue}",
+    "searchIssues": "Cerca segnalazioni",
+    "addNotes": "Aggiungi note alla segnalazione attiva",
+    "requestHelp": "Richiedi assistenza a FLS",
+    "stopTimer": "Ferma il timer attivo",
+    "closeDialog": "Chiudi la finestra",
+    "addFlsNotes": "Aggiungi note FLS",
+    "takePhoto": "Scatta una foto della segnalazione",
+    "escalate": "Escala la segnalazione all'amministratore",
+    "saveFlsNotes": "Salva le note FLS",
+    "resolveIssue": "Risolvi questa segnalazione",
+    "issueDescription": "Descrizione della segnalazione",
+    "viewIssue": "Mostra i dettagli di {issue} alla stazione {station}",
+    "filterBy": "Filtra per {status}",
+    "languageMenu": "Opzioni lingua",
+    "currentLanguage": "Lingua attuale: {language}. Fai clic per cambiarla.",
+    "editIssueType": "Modifica {type}",
+    "deleteIssueType": "Elimina {type}"
   }
 }
