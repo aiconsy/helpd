@@ -1,29 +1,19 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, useEffect } from 'react'
 import { Home, AlertTriangle, CheckCircle, Clock, MapPin, Camera, TrendingUp, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
-
-interface Issue {
-  id: string
-  type: string
-  startTime: Date
-  endTime?: Date
-  duration?: number
-  notes?: string
-  workplace: number
-  status: 'active' | 'resolved' | 'escalated'
-  escalatedBy?: string
-  escalatedAt?: Date
-  flsNotes?: string
-  photos?: string[]
-}
+import { STORAGE_KEYS, type EscalatedIssue, type Issue } from '@/lib/types'
+import { parseEscalatedIssues, readStoredJson, writeStoredJson } from '@/lib/storage'
+import { useNow } from '@/lib/use-now'
+import { useDialogA11y } from '@/lib/use-dialog'
 
 export default function FLSPage() {
   const t = useTranslations()
   const params = useParams()
+  const currentTime = useNow()
   const [issues, setIssues] = useState<Issue[]>([])
   const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null)
   const [showIssueModal, setShowIssueModal] = useState(false)
@@ -32,16 +22,8 @@ export default function FLSPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [currentTime, setCurrentTime] = useState(Date.now())
-
-  // Update current time every second for real-time timer display
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(Date.now())
-    }, 1000)
-
-    return () => clearInterval(timer)
-  }, [])
+  const closeIssueModal = useCallback(() => setShowIssueModal(false), [])
+  const issueDialog = useDialogA11y(showIssueModal, closeIssueModal)
 
   // Mock data for demonstration
   useEffect(() => {
@@ -157,7 +139,7 @@ export default function FLSPage() {
       const issue = issues.find(i => i.id === issueId)
       if (!issue) return
 
-      const escalatedIssue: Issue = {
+      const escalatedIssue: EscalatedIssue = {
         ...issue,
         status: 'escalated',
         escalatedBy: 'FLS User',
@@ -165,15 +147,11 @@ export default function FLSPage() {
       }
 
       setIssues(prev => prev.map(i => i.id === issueId ? escalatedIssue : i))
-      
-      // Store escalated issue in localStorage for admin access
-      try {
-        const escalatedIssues = JSON.parse(localStorage.getItem('helpd-escalated-issues') || '[]')
-        escalatedIssues.push(escalatedIssue)
-        localStorage.setItem('helpd-escalated-issues', JSON.stringify(escalatedIssues))
-      } catch (err) {
-        console.error('Error storing escalated issue:', err)
-      }
+
+      // Store escalated issue in localStorage for admin access. Parse first so a
+      // damaged entry cannot turn the whole list into an unreadable blob.
+      const stored = readStoredJson(STORAGE_KEYS.escalatedIssues, parseEscalatedIssues, [])
+      writeStoredJson(STORAGE_KEYS.escalatedIssues, [...stored, escalatedIssue])
 
       setError(null)
     } catch (err) {
@@ -234,11 +212,28 @@ export default function FLSPage() {
   }, [error, clearError])
 
   if (isLoading) {
+    // Keep the heading in the first paint: the loading state used to render a
+    // bare spinner, so the server HTML for this screen had no <h1> at all.
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading issues...</p>
+      <div className="min-h-screen bg-gray-50 p-4">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center space-x-4">
+              <Link href={`/${params.locale}`} className="btn-secondary" aria-label={t('a11y.goHome')}>
+                <Home className="w-5 h-5" aria-hidden="true" />
+              </Link>
+              <h1 className="text-2xl font-bold text-gray-900">{t('fls.title')}</h1>
+            </div>
+          </div>
+          <div className="card flex items-center justify-center py-16">
+            <div className="text-center">
+              <div
+                className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"
+                aria-hidden="true"
+              ></div>
+              <p className="text-gray-600" role="status">{t('common.loading')}</p>
+            </div>
+          </div>
         </div>
       </div>
     )
@@ -248,14 +243,14 @@ export default function FLSPage() {
     <div className="min-h-screen bg-gray-50 p-4">
       {/* Error Banner */}
       {error && (
-        <div className="fixed top-0 left-0 right-0 bg-red-500 text-white p-3 text-center z-50">
+        <div role="alert" className="fixed top-0 left-0 right-0 bg-red-500 text-white p-3 text-center z-50">
           <div className="flex items-center justify-center space-x-2">
-            <AlertTriangle className="w-4 h-4" />
+            <AlertTriangle className="w-4 h-4" aria-hidden="true" />
             <span>{error}</span>
             <button 
               onClick={clearError}
               className="ml-2 text-white hover:text-red-100"
-              aria-label="Dismiss error"
+              aria-label={t('a11y.dismissError')}
             >
               ✕
             </button>
@@ -267,8 +262,8 @@ export default function FLSPage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-4">
-            <Link href={`/${params.locale}`} className="btn-secondary" aria-label="Go to home page">
-              <Home className="w-5 h-5" />
+            <Link href={`/${params.locale}`} className="btn-secondary" aria-label={t('a11y.goHome')}>
+              <Home className="w-5 h-5" aria-hidden="true" />
             </Link>
             <h1 className="text-2xl font-bold text-gray-900">{t('fls.title')}</h1>
           </div>
@@ -284,7 +279,7 @@ export default function FLSPage() {
                   {stats.active}
                 </div>
               </div>
-              <AlertTriangle className="w-8 h-8 text-blue-500" />
+              <AlertTriangle className="w-8 h-8 text-blue-500" aria-hidden="true" />
             </div>
           </div>
           
@@ -296,7 +291,7 @@ export default function FLSPage() {
                   {stats.escalated}
                 </div>
               </div>
-              <TrendingUp className="w-8 h-8 text-orange-500" />
+              <TrendingUp className="w-8 h-8 text-orange-500" aria-hidden="true" />
             </div>
           </div>
           
@@ -308,7 +303,7 @@ export default function FLSPage() {
                   {stats.resolved}
                 </div>
               </div>
-              <CheckCircle className="w-8 h-8 text-green-500" />
+              <CheckCircle className="w-8 h-8 text-green-500" aria-hidden="true" />
             </div>
           </div>
           
@@ -320,7 +315,7 @@ export default function FLSPage() {
                   {stats.totalDowntime}h
                 </div>
               </div>
-              <Clock className="w-8 h-8 text-purple-500" />
+              <Clock className="w-8 h-8 text-purple-500" aria-hidden="true" />
             </div>
           </div>
         </div>
@@ -329,14 +324,14 @@ export default function FLSPage() {
         <div className="card mb-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" aria-hidden="true" />
               <input
                 type="text"
                 placeholder={t('fls.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                aria-label="Search issues"
+                aria-label={t('a11y.searchIssues')}
               />
             </div>
             
@@ -345,12 +340,13 @@ export default function FLSPage() {
                 <button
                   key={status}
                   onClick={() => setFilterStatus(status)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 ${
                     filterStatus === status
                       ? 'bg-blue-500 text-white'
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }`}
-                  aria-label={`Filter by ${t(`filters.${status}`)}`}
+                  aria-label={t('a11y.filterBy', { status: t(`filters.${status}`) })}
+                  aria-pressed={filterStatus === status}
                 >
                   {t(`filters.${status}`)}
                 </button>
@@ -374,7 +370,7 @@ export default function FLSPage() {
                     setSelectedIssue(issue)
                     setShowIssueModal(true)
                   }}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -384,7 +380,7 @@ export default function FLSPage() {
                     }
                   }}
                   role="button"
-                  aria-label={`View details for ${issue.type} at station ${issue.workplace}`}
+                  aria-label={t('a11y.viewIssue', { issue: issue.type, station: issue.workplace })}
                 >
                   <div className="flex items-center space-x-4">
                     <div className={`w-3 h-3 rounded-full ${
@@ -394,7 +390,7 @@ export default function FLSPage() {
                     <div>
                       <p className="font-medium">{issue.type}</p>
                       <p className="text-sm text-gray-600">
-                        <MapPin className="w-4 h-4 inline mr-1" />
+                        <MapPin className="w-4 h-4 inline mr-1" aria-hidden="true" />
                         {t('worker.station')} {issue.workplace} • {issue.startTime.toLocaleTimeString()}
                       </p>
                       {issue.notes && (
@@ -430,14 +426,18 @@ export default function FLSPage() {
 
       {/* Issue Details Modal */}
       {showIssueModal && selectedIssue && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div
+            {...issueDialog.panelProps}
+            aria-labelledby="issue-dialog-title"
+            className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto"
+          >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold">{t('fls.issueDetails')}</h3>
+              <h2 id="issue-dialog-title" className="text-lg font-semibold">{t('fls.issueDetails')}</h2>
               <button
-                onClick={() => setShowIssueModal(false)}
-                className="text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 rounded"
-                aria-label="Close modal"
+                onClick={closeIssueModal}
+                className="text-gray-400 hover:text-gray-600 focus:outline-hidden focus:ring-2 focus:ring-gray-500 rounded-sm"
+                aria-label={t('a11y.closeDialog')}
               >
                 ✕
               </button>
@@ -471,8 +471,8 @@ export default function FLSPage() {
                   value={flsNotes}
                   onChange={(e) => setFlsNotes(e.target.value)}
                   placeholder={t('fls.addYourNotes')}
-                  className="w-full p-3 border border-gray-300 rounded-lg resize-none h-24 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  aria-label="Add FLS notes"
+                  className="w-full p-3 border border-gray-300 rounded-lg resize-none h-24 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  aria-label={t('a11y.addFlsNotes')}
                 />
               </div>
               
@@ -480,25 +480,25 @@ export default function FLSPage() {
                 <button
                   onClick={takePhoto}
                   className="btn-secondary"
-                  aria-label="Take photo of issue"
+                  aria-label={t('a11y.takePhoto')}
                 >
-                  <Camera className="w-4 h-4 mr-2" />
+                  <Camera className="w-4 h-4 mr-2" aria-hidden="true" />
                   {t('fls.takePhoto')}
                 </button>
                 {selectedIssue.status === 'active' && (
                   <button
                     onClick={() => escalateIssue(selectedIssue.id)}
                     className="btn-secondary"
-                    aria-label="Escalate issue to administrator"
+                    aria-label={t('a11y.escalate')}
                   >
-                    <TrendingUp className="w-4 h-4 mr-2" />
+                    <TrendingUp className="w-4 h-4 mr-2" aria-hidden="true" />
                     {t('fls.escalateToAdmin')}
                   </button>
                 )}
                 <button
                   onClick={addFlsNotes}
                   className="btn-primary"
-                  aria-label="Save FLS notes"
+                  aria-label={t('a11y.saveFlsNotes')}
                 >
                   {t('fls.saveNotes')}
                 </button>
@@ -506,10 +506,10 @@ export default function FLSPage() {
                   <button
                     onClick={() => {
                       resolveIssue(selectedIssue.id)
-                      setShowIssueModal(false)
+                      closeIssueModal()
                     }}
                     className="btn-primary"
-                    aria-label="Resolve this issue"
+                    aria-label={t('a11y.resolveIssue')}
                   >
                     {t('fls.resolveIssue')}
                   </button>

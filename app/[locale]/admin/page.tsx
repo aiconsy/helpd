@@ -1,19 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Home, Settings, BarChart3, Plus, Edit, Trash2, MapPin, Clock, AlertTriangle } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { Home, Settings, BarChart3, Plus, Edit, Trash2, MapPin, AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
-
-interface IssueType {
-  id: string
-  name: string
-  color: string
-  icon: string
-  category: string
-  slaMinutes: number
-}
+import { STORAGE_KEYS, type EscalatedIssue, type IssueType } from '@/lib/types'
+import { parseEscalatedIssues, useStoredJson } from '@/lib/storage'
+import { useNow } from '@/lib/use-now'
+import { useDialogA11y } from '@/lib/use-dialog'
 
 interface Workplace {
   id: number
@@ -23,72 +18,34 @@ interface Workplace {
   status: 'active' | 'inactive'
 }
 
-interface EscalatedIssue {
-  id: string
-  type: string
-  startTime: Date
-  workplace: number
-  status: 'escalated'
-  escalatedBy: string
-  escalatedAt: Date
-  notes?: string
-  flsNotes?: string
+/**
+ * Demo values for the workplace table. Deliberately not random: Math.random()
+ * during render produced different numbers on the server and on the client, so
+ * hydration logged a mismatch for every input on this tab.
+ */
+function demoWorkplaces(stationName: string): Workplace[] {
+  return Array.from({ length: 20 }, (_, i) => ({
+    id: i + 1,
+    name: `${stationName} ${i + 1}`,
+    costPerHour: 150 + ((i * 37) % 100),
+    workerWage: 25 + ((i * 13) % 10),
+    status: 'active' as const
+  }))
 }
 
 export default function AdminPage() {
   const t = useTranslations()
   const params = useParams()
+  const currentTime = useNow()
   const [activeTab, setActiveTab] = useState<'overview' | 'issues' | 'workplaces' | 'settings' | 'escalated'>('overview')
-  const [escalatedIssues, setEscalatedIssues] = useState<EscalatedIssue[]>([])
-  const [currentTime, setCurrentTime] = useState(Date.now())
-
-  // Update current time every second for real-time displays
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(Date.now())
-    }, 1000)
-
-    return () => clearInterval(timer)
-  }, [])
-
-  // Load escalated issues from localStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem('helpd-escalated-issues')
-      if (stored) {
-        const parsed = JSON.parse(stored).map((issue: any) => ({
-          ...issue,
-          startTime: new Date(issue.startTime),
-          escalatedAt: new Date(issue.escalatedAt)
-        }))
-        setEscalatedIssues(parsed)
-      }
-    } catch (err) {
-      console.error('Error loading escalated issues:', err)
-    }
-  }, [])
-
-  // Listen for new escalated issues
-  useEffect(() => {
-    const handleStorageChange = () => {
-      try {
-        const stored = localStorage.getItem('helpd-escalated-issues')
-        if (stored) {
-          const parsed = JSON.parse(stored).map((issue: any) => ({
-            ...issue,
-            startTime: new Date(issue.startTime),
-            escalatedAt: new Date(issue.escalatedAt)
-          }))
-          setEscalatedIssues(parsed)
-        }
-      } catch (err) {
-        console.error('Error updating escalated issues:', err)
-      }
-    }
-
-    window.addEventListener('storage', handleStorageChange)
-    return () => window.removeEventListener('storage', handleStorageChange)
-  }, [])
+  // Escalations arrive from the FLS screen through localStorage, so read them
+  // as an external store; the old copy-in-an-effect version also kept a second
+  // `storage` listener that duplicated this work.
+  const escalatedIssues = useStoredJson<EscalatedIssue[]>(
+    STORAGE_KEYS.escalatedIssues,
+    parseEscalatedIssues,
+    []
+  )
 
   const [issueTypes, setIssueTypes] = useState<IssueType[]>([
     {
@@ -141,14 +98,8 @@ export default function AdminPage() {
     }
   ])
 
-  const [workplaces, setWorkplaces] = useState<Workplace[]>(
-    Array.from({ length: 20 }, (_, i) => ({
-      id: i + 1,
-      name: `${t('admin.station')} ${i + 1}`,
-      costPerHour: 150 + Math.random() * 100,
-      workerWage: 25 + Math.random() * 10,
-      status: 'active' as const
-    }))
+  const [workplaces, setWorkplaces] = useState<Workplace[]>(() =>
+    demoWorkplaces(t('admin.station'))
   )
 
   // Modal states
@@ -156,6 +107,13 @@ export default function AdminPage() {
   const [showEditIssueType, setShowEditIssueType] = useState(false)
   const [editingIssueType, setEditingIssueType] = useState<IssueType | null>(null)
   const [newIssueType, setNewIssueType] = useState<Partial<IssueType>>({})
+  const closeAddDialog = useCallback(() => setShowAddIssueType(false), [])
+  const closeEditDialog = useCallback(() => {
+    setShowEditIssueType(false)
+    setEditingIssueType(null)
+  }, [])
+  const addDialog = useDialogA11y(showAddIssueType, closeAddDialog)
+  const editDialog = useDialogA11y(showEditIssueType, closeEditDialog)
 
   // Mock data for analytics
   const mockIssues = [
@@ -166,9 +124,6 @@ export default function AdminPage() {
     { type: t('issueTypes.breakTime'), count: 20, duration: 60 }
   ]
 
-  const totalDowntime = mockIssues.reduce((acc, issue) => acc + (issue.count * issue.duration), 0)
-  const totalCost = totalDowntime * 2.5 // Mock cost calculation
-  const avgResolutionTime = totalDowntime / mockIssues.reduce((acc, issue) => acc + issue.count, 0)
 
   const addIssueType = () => {
     if (!newIssueType.name || !newIssueType.category) return
@@ -227,25 +182,27 @@ export default function AdminPage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center space-x-4">
-            <Link href={`/${params.locale}`} className="btn-secondary">
-              <Home className="w-5 h-5" />
+            <Link href={`/${params.locale}`} className="btn-secondary" aria-label={t('a11y.goHome')}>
+              <Home className="w-5 h-5" aria-hidden="true" />
             </Link>
             <h1 className="text-2xl font-bold text-gray-900">{t('admin.title')}</h1>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex space-x-1 mb-6 bg-white rounded-lg p-1 shadow-sm">
+        <div className="flex space-x-1 mb-6 bg-white rounded-lg p-1 shadow-xs">
           {([
             { id: 'overview', icon: BarChart3, label: t('admin.overview') },
             { id: 'issues', icon: Settings, label: t('admin.issueManagement') },
             { id: 'workplaces', icon: MapPin, label: t('admin.workplaces') },
-            { id: 'escalated', icon: AlertTriangle, label: 'Escalated Issues' },
+            { id: 'escalated', icon: AlertTriangle, label: t('admin.escalatedIssues') },
             { id: 'settings', icon: Settings, label: t('admin.settings') }
           ] as const).map(({ id, icon: Icon, label }) => (
             <button
               key={id}
+              type="button"
               onClick={() => setActiveTab(id)}
+              aria-pressed={activeTab === id}
               className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
                 activeTab === id
                   ? 'bg-blue-500 text-white'
@@ -298,7 +255,7 @@ export default function AdminPage() {
               <div className="card">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-gray-600">Escalated Issues</p>
+                    <p className="text-sm text-gray-600">{t('admin.escalatedIssues')}</p>
                     <div className="text-2xl font-bold text-red-600">{escalatedIssues.length}</div>
                   </div>
                   <AlertTriangle className="w-8 h-8 text-red-500" />
@@ -351,7 +308,7 @@ export default function AdminPage() {
                 onClick={() => setShowAddIssueType(true)}
                 className="btn-primary"
               >
-                <Plus className="w-4 h-4 mr-2" />
+                <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
                 {t('admin.addIssueType')}
               </button>
             </div>
@@ -361,10 +318,10 @@ export default function AdminPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-gray-200">
-                      <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.type')}</th>
-                      <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.category')}</th>
-                      <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.sla')}</th>
-                      <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.actions')}</th>
+                      <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.type')}</th>
+                      <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.category')}</th>
+                      <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.sla')}</th>
+                      <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -372,7 +329,7 @@ export default function AdminPage() {
                       <tr key={issueType.id} className="border-b border-gray-100">
                         <td className="py-3 px-4">
                           <div className="flex items-center space-x-2">
-                            <span className="text-lg">{issueType.icon}</span>
+                            <span className="text-lg" aria-hidden="true">{issueType.icon}</span>
                             <span>{issueType.name}</span>
                           </div>
                         </td>
@@ -381,19 +338,23 @@ export default function AdminPage() {
                         <td className="py-3 px-4">
                           <div className="flex space-x-2">
                             <button
+                              type="button"
                               onClick={() => {
                                 setEditingIssueType(issueType)
                                 setShowEditIssueType(true)
                               }}
                               className="text-blue-600 hover:text-blue-800"
+                              aria-label={t('a11y.editIssueType', { type: issueType.name })}
                             >
-                              <Edit className="w-4 h-4" />
+                              <Edit className="w-4 h-4" aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               onClick={() => deleteIssueType(issueType.id)}
                               className="text-red-600 hover:text-red-800"
+                              aria-label={t('a11y.deleteIssueType', { type: issueType.name })}
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -409,17 +370,17 @@ export default function AdminPage() {
         {activeTab === 'escalated' && (
           <div className="space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold">Escalated Issues</h2>
+              <h2 className="text-xl font-semibold">{t('admin.escalatedIssues')}</h2>
               <div className="text-sm text-gray-600">
-                {escalatedIssues.length} issue{escalatedIssues.length !== 1 ? 's' : ''} escalated
+                {t('admin.escalatedCount', { count: escalatedIssues.length })}
               </div>
             </div>
 
             {escalatedIssues.length === 0 ? (
               <div className="card text-center py-12">
-                <AlertTriangle className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No Escalated Issues</h3>
-                <p className="text-gray-600">Issues escalated by FLS will appear here for admin review.</p>
+                <AlertTriangle className="w-16 h-16 text-gray-400 mx-auto mb-4" aria-hidden="true" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">{t('admin.noEscalatedIssues')}</h3>
+                <p className="text-gray-600">{t('admin.escalatedEmptyHint')}</p>
               </div>
             ) : (
               <div className="card">
@@ -427,13 +388,13 @@ export default function AdminPage() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-gray-200">
-                        <th className="text-left py-3 px-4 font-medium text-gray-700">Issue Type</th>
-                        <th className="text-left py-3 px-4 font-medium text-gray-700">Station</th>
-                        <th className="text-left py-3 px-4 font-medium text-gray-700">Started</th>
-                        <th className="text-left py-3 px-4 font-medium text-gray-700">Escalated</th>
-                        <th className="text-left py-3 px-4 font-medium text-gray-700">Duration</th>
-                        <th className="text-left py-3 px-4 font-medium text-gray-700">Escalated By</th>
-                        <th className="text-left py-3 px-4 font-medium text-gray-700">Notes</th>
+                        <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.type')}</th>
+                        <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.station')}</th>
+                        <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('fls.started')}</th>
+                        <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('status.escalated')}</th>
+                        <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('worker.duration')}</th>
+                        <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.escalatedBy')}</th>
+                        <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('worker.notes')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -445,7 +406,7 @@ export default function AdminPage() {
                               <span className="font-medium">{issue.type}</span>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-gray-600">Station {issue.workplace}</td>
+                          <td className="py-3 px-4 text-gray-600">{t('worker.station')} {issue.workplace}</td>
                           <td className="py-3 px-4 text-gray-600">
                             {issue.startTime.toLocaleTimeString()}
                           </td>
@@ -460,12 +421,12 @@ export default function AdminPage() {
                             <div className="max-w-xs">
                               {issue.notes && (
                                 <div className="mb-1">
-                                  <span className="text-xs text-gray-500">Worker:</span> {issue.notes}
+                                  <span className="text-xs text-gray-500">{t('admin.workerLabel')}:</span> {issue.notes}
                                 </div>
                               )}
                               {issue.flsNotes && (
                                 <div>
-                                  <span className="text-xs text-gray-500">FLS:</span> {issue.flsNotes}
+                                  <span className="text-xs text-gray-500">{t('admin.flsLabel')}:</span> {issue.flsNotes}
                                 </div>
                               )}
                             </div>
@@ -490,10 +451,10 @@ export default function AdminPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-gray-200">
-                      <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.station')}</th>
-                      <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.costPerHour')}</th>
-                      <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.workerWage')}</th>
-                      <th className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.status')}</th>
+                      <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.station')}</th>
+                      <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.costPerHour')}</th>
+                      <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.workerWage')}</th>
+                      <th scope="col" className="text-left py-3 px-4 font-medium text-gray-700">{t('admin.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -505,7 +466,8 @@ export default function AdminPage() {
                             type="number"
                             value={workplace.costPerHour}
                             onChange={(e) => updateWorkplace(workplace.id, { costPerHour: parseFloat(e.target.value) })}
-                            className="w-20 p-1 border border-gray-300 rounded text-sm"
+                            className="w-20 p-1 border border-gray-300 rounded-sm text-sm"
+                            aria-label={`${workplace.name}: ${t('admin.costPerHour')}`}
                           />
                         </td>
                         <td className="py-3 px-4">
@@ -513,14 +475,16 @@ export default function AdminPage() {
                             type="number"
                             value={workplace.workerWage}
                             onChange={(e) => updateWorkplace(workplace.id, { workerWage: parseFloat(e.target.value) })}
-                            className="w-20 p-1 border border-gray-300 rounded text-sm"
+                            className="w-20 p-1 border border-gray-300 rounded-sm text-sm"
+                            aria-label={`${workplace.name}: ${t('admin.workerWage')}`}
                           />
                         </td>
                         <td className="py-3 px-4">
                           <select
                             value={workplace.status}
                             onChange={(e) => updateWorkplace(workplace.id, { status: e.target.value as 'active' | 'inactive' })}
-                            className="p-1 border border-gray-300 rounded text-sm"
+                            className="p-1 border border-gray-300 rounded-sm text-sm"
+                            aria-label={`${workplace.name}: ${t('admin.status')}`}
                           >
                             <option value="active">{t('admin.active')}</option>
                             <option value="inactive">{t('admin.inactive')}</option>
@@ -544,30 +508,33 @@ export default function AdminPage() {
                 <h3 className="text-lg font-semibold mb-4">{t('admin.generalSettings')}</h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="setting-default-sla" className="block text-sm font-medium text-gray-700 mb-1">
                       {t('admin.defaultSla')}
                     </label>
                     <input
+                      id="setting-default-sla"
                       type="number"
                       defaultValue={60}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="setting-offline-warning" className="block text-sm font-medium text-gray-700 mb-1">
                       {t('admin.offlineWarning')}
                     </label>
                     <input
+                      id="setting-offline-warning"
                       type="number"
                       defaultValue={10}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="setting-data-retention" className="block text-sm font-medium text-gray-700 mb-1">
                       {t('admin.dataRetention')}
                     </label>
                     <input
+                      id="setting-data-retention"
                       type="number"
                       defaultValue={30}
                       className="w-full p-2 border border-gray-300 rounded-lg"
@@ -580,30 +547,33 @@ export default function AdminPage() {
                 <h3 className="text-lg font-semibold mb-4">{t('admin.costConfiguration')}</h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="setting-default-cost" className="block text-sm font-medium text-gray-700 mb-1">
                       {t('admin.defaultCostPerHour')}
                     </label>
                     <input
+                      id="setting-default-cost"
                       type="number"
                       defaultValue={150}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="setting-default-wage" className="block text-sm font-medium text-gray-700 mb-1">
                       {t('admin.defaultWorkerWage')}
                     </label>
                     <input
+                      id="setting-default-wage"
                       type="number"
                       defaultValue={25}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="setting-overhead" className="block text-sm font-medium text-gray-700 mb-1">
                       {t('admin.overheadPercentage')}
                     </label>
                     <input
+                      id="setting-overhead"
                       type="number"
                       defaultValue={15}
                       className="w-full p-2 border border-gray-300 rounded-lg"
@@ -627,13 +597,18 @@ export default function AdminPage() {
 
       {/* Add Issue Type Modal */}
       {showAddIssueType && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold mb-4">{t('admin.addNewIssueType')}</h3>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div
+            {...addDialog.panelProps}
+            aria-labelledby="add-issue-type-title"
+            className="bg-white rounded-lg p-6 max-w-md w-full mx-4"
+          >
+            <h2 id="add-issue-type-title" className="text-lg font-semibold mb-4">{t('admin.addNewIssueType')}</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.name')}</label>
-                <input
+                <label htmlFor="new-issue-name" className="block text-sm font-medium text-gray-700 mb-1">{t('admin.name')}</label>
+                <input                  id="new-issue-name"
+
                   type="text"
                   value={newIssueType.name || ''}
                   onChange={(e) => setNewIssueType(prev => ({ ...prev, name: e.target.value }))}
@@ -642,8 +617,9 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.category')}</label>
-                <select
+                <label htmlFor="new-issue-category" className="block text-sm font-medium text-gray-700 mb-1">{t('admin.category')}</label>
+                <select                  id="new-issue-category"
+
                   value={newIssueType.category || ''}
                   onChange={(e) => setNewIssueType(prev => ({ ...prev, category: e.target.value }))}
                   className="w-full p-2 border border-gray-300 rounded-lg"
@@ -655,8 +631,9 @@ export default function AdminPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.slaMinutes')}</label>
-                <input
+                <label htmlFor="new-issue-sla" className="block text-sm font-medium text-gray-700 mb-1">{t('admin.slaMinutes')}</label>
+                <input                  id="new-issue-sla"
+
                   type="number"
                   value={newIssueType.slaMinutes || ''}
                   onChange={(e) => setNewIssueType(prev => ({ ...prev, slaMinutes: parseInt(e.target.value) }))}
@@ -664,8 +641,9 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.icon')}</label>
-                <input
+                <label htmlFor="new-issue-icon" className="block text-sm font-medium text-gray-700 mb-1">{t('admin.icon')}</label>
+                <input                  id="new-issue-icon"
+
                   type="text"
                   value={newIssueType.icon || ''}
                   onChange={(e) => setNewIssueType(prev => ({ ...prev, icon: e.target.value }))}
@@ -676,7 +654,7 @@ export default function AdminPage() {
             </div>
             <div className="flex space-x-3 mt-6">
               <button
-                onClick={() => setShowAddIssueType(false)}
+                onClick={closeAddDialog}
                 className="btn-secondary flex-1"
               >
                 {t('common.cancel')}
@@ -694,13 +672,18 @@ export default function AdminPage() {
 
       {/* Edit Issue Type Modal */}
       {showEditIssueType && editingIssueType && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold mb-4">{t('admin.editIssueType')}</h3>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div
+            {...editDialog.panelProps}
+            aria-labelledby="edit-issue-type-title"
+            className="bg-white rounded-lg p-6 max-w-md w-full mx-4"
+          >
+            <h2 id="edit-issue-type-title" className="text-lg font-semibold mb-4">{t('admin.editIssueType')}</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.name')}</label>
+                <label htmlFor="edit-issue-name" className="block text-sm font-medium text-gray-700 mb-1">{t('admin.name')}</label>
                 <input
+                  id="edit-issue-name"
                   type="text"
                   value={editingIssueType.name}
                   onChange={(e) => setEditingIssueType(prev => prev ? { ...prev, name: e.target.value } : null)}
@@ -708,8 +691,9 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.category')}</label>
+                <label htmlFor="edit-issue-category" className="block text-sm font-medium text-gray-700 mb-1">{t('admin.category')}</label>
                 <select
+                  id="edit-issue-category"
                   value={editingIssueType.category}
                   onChange={(e) => setEditingIssueType(prev => prev ? { ...prev, category: e.target.value } : null)}
                   className="w-full p-2 border border-gray-300 rounded-lg"
@@ -720,8 +704,9 @@ export default function AdminPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('admin.slaMinutes')}</label>
+                <label htmlFor="edit-issue-sla" className="block text-sm font-medium text-gray-700 mb-1">{t('admin.slaMinutes')}</label>
                 <input
+                  id="edit-issue-sla"
                   type="number"
                   value={editingIssueType.slaMinutes}
                   onChange={(e) => setEditingIssueType(prev => prev ? { ...prev, slaMinutes: parseInt(e.target.value) } : null)}
@@ -731,7 +716,7 @@ export default function AdminPage() {
             </div>
             <div className="flex space-x-3 mt-6">
               <button
-                onClick={() => setShowEditIssueType(false)}
+                onClick={closeEditDialog}
                 className="btn-secondary flex-1"
               >
                 {t('common.cancel')}

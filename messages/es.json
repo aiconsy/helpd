@@ -111,7 +111,14 @@
     "icon": "Icono",
     "iconPlaceholder": "🔧",
     "editIssueType": "Editar tipo de problema",
-    "updateIssueType": "Actualizar tipo de problema"
+    "updateIssueType": "Actualizar tipo de problema",
+    "escalatedIssues": "Incidencias escaladas",
+    "escalatedBy": "Escalada por",
+    "escalatedCount": "{count, plural, one {# incidencia escalada} other {# incidencias escaladas}}",
+    "noEscalatedIssues": "No hay incidencias escaladas",
+    "escalatedEmptyHint": "Las incidencias escaladas por FLS aparecerán aquí para que las revise el administrador.",
+    "workerLabel": "Trabajador",
+    "flsLabel": "FLS"
   },
   "issueTypes": {
     "noMaterials": "Sin materiales",
@@ -151,6 +158,30 @@
     "cancel": "Cancelar",
     "confirm": "Confirmar",
     "yes": "Sí",
-    "no": "No"
+    "no": "No",
+    "loading": "Cargando incidencias..."
+  },
+  "a11y": {
+    "dismissError": "Descartar error",
+    "goHome": "Ir a la página de inicio",
+    "selectStation": "Seleccionar estación {station}",
+    "reportIssue": "Notificar incidencia: {issue}",
+    "searchIssues": "Buscar incidencias",
+    "addNotes": "Añadir notas a la incidencia actual",
+    "requestHelp": "Solicitar ayuda a FLS",
+    "stopTimer": "Detener el temporizador actual",
+    "closeDialog": "Cerrar el diálogo",
+    "addFlsNotes": "Añadir notas de FLS",
+    "takePhoto": "Hacer una foto de la incidencia",
+    "escalate": "Escalar la incidencia al administrador",
+    "saveFlsNotes": "Guardar notas de FLS",
+    "resolveIssue": "Resolver esta incidencia",
+    "issueDescription": "Descripción de la incidencia",
+    "viewIssue": "Ver detalles de {issue} en la estación {station}",
+    "filterBy": "Filtrar por {status}",
+    "languageMenu": "Opciones de idioma",
+    "currentLanguage": "Idioma actual: {language}. Haga clic para cambiarlo.",
+    "editIssueType": "Editar {type}",
+    "deleteIssueType": "Eliminar {type}"
   }
 }

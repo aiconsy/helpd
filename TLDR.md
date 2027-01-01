@@ -1,40 +1,31 @@
-# HelpD - TLDR Version 🚀
+# HelpD in one page
 
-## What is HelpD?
-HelpD is a **real-time logistics factory support app** that helps workers report problems, FLS teams manage issues, and administrators oversee operations. Think of it as a **digital factory floor management system** that works offline and syncs when connected.
+HelpD is a **prototype** of a multilingual factory support app: workers report problems with live timers, FLS (first-line support) manages and escalates them, and administrators see escalated issues.
 
-## 🎯 **Core Purpose**
-- **Workers** report issues with live timers (no materials, machine faults, safety problems)
-- **FLS teams** monitor and resolve issues, escalate when needed
-- **Administrators** configure the system, view analytics, and handle escalated problems
+## What works
 
-## ⚡ **Key Features**
-- **Real-time timers** that update every second without page refresh
-- **Offline-first** - works without internet, syncs when connected
-- **Multi-language** (German, English, Spanish, Italian)
-- **PWA** - installable on any device (PC, tablet, phone)
-- **Live escalation** - issues flow from Worker → FLS → Admin instantly
+- Issue timers that tick once per second without a page refresh
+- Four languages (English, German, Spanish, Italian) with one-click switching, including `<html lang>` for screen readers
+- Worker history and the current station survive a reload (`localStorage`)
+- Escalation from FLS to the admin screen within the same browser
+- Installable PWA with a service worker generated at build time
 
-## 🏗️ **How It Works**
-1. **Worker** selects station (1-100) and reports issue → timer starts
-2. **FLS** sees live issues, adds notes, resolves or escalates
-3. **Admin** views escalated issues, configures system, monitors performance
+## What it is not
 
-## 🚀 **Ready for Deployment**
-- **Built with** Next.js 15, React 19, TypeScript, Tailwind CSS
-- **No backend needed** for testing (uses localStorage)
-- **Easy to deploy** to subdomain, Vercel, or any web server
-- **Production ready** with proper error handling and optimizations
+- **Not production ready.** No login, no backend, no data shared between users or devices: every browser has its own copy of the data.
+- **Not offline-first.** The service worker caches the build and serves navigations network-first; going offline is not tested or guaranteed.
+- The FLS and admin screens use mock data, and the admin Save/Reset buttons do not persist anything.
 
-## 📱 **Test It Now**
-```bash
-npm install
+## Try it
+
+```sh
+npm ci
 npm run dev
-# Open http://localhost:3000
+# http://localhost:3000
 ```
 
-**No login required** - this is a test version where you can try all features immediately!
+No login. Pick a role on the start screen. `npm run check` runs lint, type check, tests, and a production build.
 
----
+## Stack
 
-**Bottom Line**: HelpD is a **professional factory management app** that tracks production issues in real-time, manages escalations, and provides live analytics - all working offline and ready for production deployment. 🏭✨
+Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, next-intl, Serwist.
