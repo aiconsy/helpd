@@ -1,12 +1,19 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Home, Settings, BarChart3, Plus, Edit, Trash2, MapPin, AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
 import { STORAGE_KEYS, type EscalatedIssue, type IssueType } from '@/lib/types'
-import { parseEscalatedIssues, useStoredJson } from '@/lib/storage'
+import { parseEscalatedIssues, useStoredJson, writeStoredJson } from '@/lib/storage'
+import {
+  DEFAULT_SETTINGS,
+  SETTING_FIELDS,
+  parseSettings,
+  toSettingValue,
+  type Settings as AppSettings
+} from '@/lib/settings'
 import { useNow } from '@/lib/use-now'
 import { useDialogA11y } from '@/lib/use-dialog'
 
@@ -21,14 +28,15 @@ interface Workplace {
 /**
  * Demo values for the workplace table. Deliberately not random: Math.random()
  * during render produced different numbers on the server and on the client, so
- * hydration logged a mismatch for every input on this tab.
+ * hydration logged a mismatch for every input on this tab. The cost and wage
+ * start from the admin settings, so changing them there is visible here.
  */
-function demoWorkplaces(stationName: string): Workplace[] {
+function demoWorkplaces(stationName: string, settings: AppSettings): Workplace[] {
   return Array.from({ length: 20 }, (_, i) => ({
     id: i + 1,
     name: `${stationName} ${i + 1}`,
-    costPerHour: 150 + ((i * 37) % 100),
-    workerWage: 25 + ((i * 13) % 10),
+    costPerHour: settings.defaultCostPerHour + ((i * 37) % 100),
+    workerWage: settings.defaultWorkerWage + ((i * 13) % 10),
     status: 'active' as const
   }))
 }
@@ -46,6 +54,22 @@ export default function AdminPage() {
     parseEscalatedIssues,
     []
   )
+
+  // Settings live in localStorage like everything else in this prototype, so a
+  // reload shows what was saved. Edits stay in `draft` until Save is pressed.
+  const savedSettings = useStoredJson<AppSettings>(
+    STORAGE_KEYS.settings,
+    parseSettings,
+    DEFAULT_SETTINGS
+  )
+  const [draft, setDraft] = useState<Partial<Record<keyof AppSettings, string>>>({})
+  const [settingsStatus, setSettingsStatus] = useState<'saved' | 'reset' | null>(null)
+  const settingValue = (field: keyof AppSettings) =>
+    draft[field] ?? String(savedSettings[field])
+  const changeSetting = (field: keyof AppSettings, raw: string) => {
+    setDraft(prev => ({ ...prev, [field]: raw }))
+    setSettingsStatus(null)
+  }
 
   const [issueTypes, setIssueTypes] = useState<IssueType[]>([
     {
@@ -98,8 +122,14 @@ export default function AdminPage() {
     }
   ])
 
-  const [workplaces, setWorkplaces] = useState<Workplace[]>(() =>
-    demoWorkplaces(t('admin.station'))
+  // The table is derived from the settings (cost and wage seed each row) plus
+  // whatever the admin edited by hand, so a saved setting shows up here without
+  // a reload and without ever overwriting an edit.
+  const [workplaceEdits, setWorkplaceEdits] = useState<Record<number, Partial<Workplace>>>({})
+  const workplaces = useMemo<Workplace[]>(
+    () => demoWorkplaces(t('admin.station'), savedSettings)
+      .map(workplace => ({ ...workplace, ...workplaceEdits[workplace.id] })),
+    [t, savedSettings, workplaceEdits]
   )
 
   // Modal states
@@ -134,7 +164,7 @@ export default function AdminPage() {
       color: newIssueType.color || 'bg-gray-500',
       icon: newIssueType.icon || '📋',
       category: newIssueType.category,
-      slaMinutes: newIssueType.slaMinutes || 60
+      slaMinutes: newIssueType.slaMinutes || savedSettings.defaultSlaMinutes
     }
 
     setIssueTypes(prev => [...prev, issueType])
@@ -157,9 +187,25 @@ export default function AdminPage() {
   }
 
   const updateWorkplace = (id: number, updates: Partial<Workplace>) => {
-    setWorkplaces(prev => prev.map(workplace =>
-      workplace.id === id ? { ...workplace, ...updates } : workplace
-    ))
+    setWorkplaceEdits(prev => ({ ...prev, [id]: { ...prev[id], ...updates } }))
+  }
+
+  const saveSettings = () => {
+    const next: AppSettings = { ...savedSettings }
+    for (const field of SETTING_FIELDS) {
+      if (draft[field] !== undefined) {
+        next[field] = toSettingValue(draft[field], savedSettings[field])
+      }
+    }
+    writeStoredJson(STORAGE_KEYS.settings, next)
+    setDraft({})
+    setSettingsStatus('saved')
+  }
+
+  const resetSettings = () => {
+    writeStoredJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
+    setDraft({})
+    setSettingsStatus('reset')
   }
 
   const categories = [
@@ -502,6 +548,7 @@ export default function AdminPage() {
         {activeTab === 'settings' && (
           <div className="space-y-6">
             <h2 className="text-xl font-semibold">{t('admin.systemSettings')}</h2>
+            <p className="text-sm text-gray-600">{t('admin.settingsStoredLocally')}</p>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="card">
@@ -514,7 +561,9 @@ export default function AdminPage() {
                     <input
                       id="setting-default-sla"
                       type="number"
-                      defaultValue={60}
+                      min={0}
+                      value={settingValue('defaultSlaMinutes')}
+                      onChange={(e) => changeSetting('defaultSlaMinutes', e.target.value)}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
@@ -525,7 +574,9 @@ export default function AdminPage() {
                     <input
                       id="setting-offline-warning"
                       type="number"
-                      defaultValue={10}
+                      min={0}
+                      value={settingValue('offlineWarningMinutes')}
+                      onChange={(e) => changeSetting('offlineWarningMinutes', e.target.value)}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
@@ -536,7 +587,9 @@ export default function AdminPage() {
                     <input
                       id="setting-data-retention"
                       type="number"
-                      defaultValue={30}
+                      min={0}
+                      value={settingValue('dataRetentionDays')}
+                      onChange={(e) => changeSetting('dataRetentionDays', e.target.value)}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
@@ -553,7 +606,9 @@ export default function AdminPage() {
                     <input
                       id="setting-default-cost"
                       type="number"
-                      defaultValue={150}
+                      min={0}
+                      value={settingValue('defaultCostPerHour')}
+                      onChange={(e) => changeSetting('defaultCostPerHour', e.target.value)}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
@@ -564,7 +619,9 @@ export default function AdminPage() {
                     <input
                       id="setting-default-wage"
                       type="number"
-                      defaultValue={25}
+                      min={0}
+                      value={settingValue('defaultWorkerWage')}
+                      onChange={(e) => changeSetting('defaultWorkerWage', e.target.value)}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
@@ -575,7 +632,9 @@ export default function AdminPage() {
                     <input
                       id="setting-overhead"
                       type="number"
-                      defaultValue={15}
+                      min={0}
+                      value={settingValue('overheadPercentage')}
+                      onChange={(e) => changeSetting('overheadPercentage', e.target.value)}
                       className="w-full p-2 border border-gray-300 rounded-lg"
                     />
                   </div>
@@ -583,13 +642,17 @@ export default function AdminPage() {
               </div>
             </div>
 
-            <div className="flex space-x-3">
-              <button className="btn-secondary">
+            <div className="flex items-center space-x-3">
+              <button type="button" onClick={resetSettings} className="btn-secondary">
                 {t('admin.resetToDefaults')}
               </button>
-              <button className="btn-primary">
+              <button type="button" onClick={saveSettings} className="btn-primary">
                 {t('admin.saveSettings')}
               </button>
+              <p role="status" aria-live="polite" className="text-sm text-gray-600">
+                {settingsStatus === 'saved' && t('admin.settingsSaved')}
+                {settingsStatus === 'reset' && t('admin.settingsReset')}
+              </p>
             </div>
           </div>
         )}

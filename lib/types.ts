@@ -31,5 +31,6 @@ export interface IssueType {
 export const STORAGE_KEYS = {
   workplace: 'helpd-workplace',
   issueHistory: 'helpd-issue-history',
-  escalatedIssues: 'helpd-escalated-issues'
+  escalatedIssues: 'helpd-escalated-issues',
+  settings: 'helpd-settings'
 } as const

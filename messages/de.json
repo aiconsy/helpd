@@ -60,10 +60,13 @@
     "flsNotes": "FLS-Notizen",
     "addYourNotes": "Fügen Sie Ihre Notizen hinzu...",
     "takePhoto": "Foto aufnehmen",
+    "changePhoto": "Anderes Foto wählen",
+    "removePhoto": "Foto entfernen",
+    "photoPreview": "Ausgewähltes Foto",
+    "photoStaysLocal": "Das Foto bleibt in diesem Browser und wird nicht hochgeladen.",
     "escalateToAdmin": "An Admin eskalieren",
     "saveNotes": "Notizen speichern",
-    "resolveIssue": "Problem lösen",
-    "cameraFunctionality": "Kamerafunktionalität würde hier implementiert"
+    "resolveIssue": "Problem lösen"
   },
   "admin": {
     "title": "Administrator-Dashboard",
@@ -103,6 +106,9 @@
     "overheadPercentage": "Gemeinkosten-Prozentsatz",
     "resetToDefaults": "Auf Standard zurücksetzen",
     "saveSettings": "Einstellungen speichern",
+    "settingsStoredLocally": "Diese Werte werden nur in diesem Browser gespeichert.",
+    "settingsSaved": "Einstellungen gespeichert",
+    "settingsReset": "Einstellungen auf Standard zurückgesetzt",
     "addNewIssueType": "Neuen Problem-Typ hinzufügen",
     "name": "Name",
     "namePlaceholder": "z.B. Netzwerk-Problem",

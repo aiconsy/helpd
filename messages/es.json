@@ -60,10 +60,13 @@
     "flsNotes": "Notas FLS",
     "addYourNotes": "Agregue sus notas...",
     "takePhoto": "Tomar foto",
+    "changePhoto": "Elegir otra foto",
+    "removePhoto": "Quitar foto",
+    "photoPreview": "Foto seleccionada",
+    "photoStaysLocal": "La foto se queda en este navegador y no se sube a ningún sitio.",
     "escalateToAdmin": "Escalar a administrador",
     "saveNotes": "Guardar notas",
-    "resolveIssue": "Resolver problema",
-    "cameraFunctionality": "La funcionalidad de la cámara se implementaría aquí"
+    "resolveIssue": "Resolver problema"
   },
   "admin": {
     "title": "Panel de Administrador",
@@ -103,6 +106,9 @@
     "overheadPercentage": "Porcentaje de gastos generales",
     "resetToDefaults": "Restablecer a predeterminados",
     "saveSettings": "Guardar configuración",
+    "settingsStoredLocally": "Estos valores se guardan solo en este navegador.",
+    "settingsSaved": "Configuración guardada",
+    "settingsReset": "Configuración restablecida a los valores predeterminados",
     "addNewIssueType": "Agregar nuevo tipo de problema",
     "name": "Nombre",
     "namePlaceholder": "ej. Problema de red",

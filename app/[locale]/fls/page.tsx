@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useCallback, useMemo, useEffect } from 'react'
-import { Home, AlertTriangle, CheckCircle, Clock, MapPin, Camera, TrendingUp, Search } from 'lucide-react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
+import { Home, AlertTriangle, CheckCircle, Clock, MapPin, Camera, TrendingUp, Search, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useParams } from 'next/navigation'
@@ -22,7 +22,14 @@ export default function FLSPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const closeIssueModal = useCallback(() => setShowIssueModal(false), [])
+  // The chosen photo lives in this component only: an object URL from the
+  // picked file, never uploaded and never written to storage.
+  const [photo, setPhoto] = useState<{ url: string; name: string } | null>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const closeIssueModal = useCallback(() => {
+    setShowIssueModal(false)
+    setPhoto(null)
+  }, [])
   const issueDialog = useDialogA11y(showIssueModal, closeIssueModal)
 
   // Mock data for demonstration
@@ -188,10 +195,25 @@ export default function FLSPage() {
     }
   }, [selectedIssue, flsNotes])
 
-  const takePhoto = useCallback(() => {
-    // Simulate photo functionality
-    alert(t('fls.cameraFunctionality'))
-  }, [t])
+  // Free the preview when it is replaced or the screen goes away.
+  useEffect(() => {
+    if (!photo) return
+    return () => URL.revokeObjectURL(photo.url)
+  }, [photo])
+
+  const choosePhoto = useCallback(() => {
+    photoInput.current?.click()
+  }, [])
+
+  const onPhotoPicked = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    // Allow picking the same picture again later.
+    event.target.value = ''
+    if (!file || !file.type.startsWith('image/')) return
+    setPhoto({ url: URL.createObjectURL(file), name: file.name })
+  }, [])
+
+  const removePhoto = useCallback(() => setPhoto(null), [])
 
   const formatDuration = useCallback((duration: number) => {
     const minutes = Math.floor(duration / (1000 * 60))
@@ -368,6 +390,7 @@ export default function FLSPage() {
                   key={issue.id}
                   onClick={() => {
                     setSelectedIssue(issue)
+                    setPhoto(null)
                     setShowIssueModal(true)
                   }}
                   className="flex items-center justify-between p-4 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500"
@@ -376,6 +399,7 @@ export default function FLSPage() {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
                       setSelectedIssue(issue)
+                      setPhoto(null)
                       setShowIssueModal(true)
                     }
                   }}
@@ -476,15 +500,26 @@ export default function FLSPage() {
                 />
               </div>
               
-              <div className="flex space-x-3">
+              <div className="flex flex-wrap gap-3">
+                {/* The visible text is the accessible name, so it stays true when it changes. */}
                 <button
-                  onClick={takePhoto}
+                  type="button"
+                  onClick={choosePhoto}
                   className="btn-secondary"
-                  aria-label={t('a11y.takePhoto')}
                 >
                   <Camera className="w-4 h-4 mr-2" aria-hidden="true" />
-                  {t('fls.takePhoto')}
+                  {photo ? t('fls.changePhoto') : t('fls.takePhoto')}
                 </button>
+                {photo && (
+                  <button
+                    type="button"
+                    onClick={removePhoto}
+                    className="btn-secondary"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
+                    {t('fls.removePhoto')}
+                  </button>
+                )}
                 {selectedIssue.status === 'active' && (
                   <button
                     onClick={() => escalateIssue(selectedIssue.id)}
@@ -515,6 +550,26 @@ export default function FLSPage() {
                   </button>
                 )}
               </div>
+
+              {/* The picked picture stays here: shown from a blob URL, never sent anywhere. */}
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                tabIndex={-1}
+                onChange={onPhotoPicked}
+              />
+              {photo && (
+                // eslint-disable-next-line @next/next/no-img-element -- a blob URL from the file picker; next/image cannot optimise it and it never leaves the browser
+                <img
+                  src={photo.url}
+                  alt={t('fls.photoPreview')}
+                  className="max-h-48 w-auto rounded-lg border border-gray-200"
+                />
+              )}
+              <p className="text-xs text-gray-500">{t('fls.photoStaysLocal')}</p>
             </div>
           </div>
         </div>

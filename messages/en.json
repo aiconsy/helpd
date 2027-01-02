@@ -60,10 +60,13 @@
     "flsNotes": "FLS Notes",
     "addYourNotes": "Add your notes...",
     "takePhoto": "Take Photo",
+    "changePhoto": "Choose another photo",
+    "removePhoto": "Remove photo",
+    "photoPreview": "Selected photo",
+    "photoStaysLocal": "The photo stays in this browser and is not uploaded.",
     "escalateToAdmin": "Escalate to Admin",
     "saveNotes": "Save Notes",
-    "resolveIssue": "Resolve Issue",
-    "cameraFunctionality": "Camera functionality would be implemented here"
+    "resolveIssue": "Resolve Issue"
   },
   "admin": {
     "title": "Administrator Dashboard",
@@ -103,6 +106,9 @@
     "overheadPercentage": "Overhead Percentage",
     "resetToDefaults": "Reset to Defaults",
     "saveSettings": "Save Settings",
+    "settingsStoredLocally": "These values are stored in this browser only.",
+    "settingsSaved": "Settings saved",
+    "settingsReset": "Settings reset to defaults",
     "addNewIssueType": "Add New Issue Type",
     "name": "Name",
     "namePlaceholder": "e.g., Network Issue",
