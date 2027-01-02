@@ -14,7 +14,7 @@ HelpD is a **prototype** of a multilingual factory support app: workers report p
 
 - **Not production ready.** No login, no backend, no data shared between users or devices: every browser has its own copy of the data.
 - **Not offline-first.** The service worker caches the build and serves navigations network-first; going offline is not tested or guaranteed.
-- The FLS and admin screens use mock data, and the admin Save/Reset buttons do not persist anything.
+- The FLS and admin screens use mock data. The admin settings (default SLA, warning and retention times, cost defaults) are saved in this browser and come back after a reload.
 
 ## Try it
 

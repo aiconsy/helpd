@@ -47,4 +47,4 @@ This only works within one browser. There is no server, no account, and no synch
 
 ## Not implemented
 
-Authentication, a real backend, real-time sync between users, push notifications, settings persistence (the admin Save/Reset buttons do nothing), photo capture, and analytics beyond mock numbers.
+Authentication, a real backend, real-time sync between users, push notifications, photo capture, and analytics beyond mock numbers.
