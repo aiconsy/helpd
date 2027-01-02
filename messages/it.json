@@ -60,10 +60,13 @@
     "flsNotes": "Note FLS",
     "addYourNotes": "Aggiungi le tue note...",
     "takePhoto": "Scatta foto",
+    "changePhoto": "Scegli un'altra foto",
+    "removePhoto": "Rimuovi foto",
+    "photoPreview": "Foto selezionata",
+    "photoStaysLocal": "La foto resta in questo browser e non viene caricata.",
     "escalateToAdmin": "Escala ad amministratore",
     "saveNotes": "Salva note",
-    "resolveIssue": "Risolvi problema",
-    "cameraFunctionality": "La funzionalità della fotocamera sarebbe implementata qui"
+    "resolveIssue": "Risolvi problema"
   },
   "admin": {
     "title": "Dashboard Amministratore",

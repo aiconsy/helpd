@@ -8,6 +8,7 @@ HelpD is a **prototype** of a multilingual factory support app: workers report p
 - Four languages (English, German, Spanish, Italian) with one-click switching, including `<html lang>` for screen readers
 - Worker history and the current station survive a reload (`localStorage`)
 - Escalation from FLS to the admin screen within the same browser
+- A photo picked on an FLS issue: previewed from a local object URL, never uploaded and never stored
 - Installable PWA with a service worker generated at build time
 
 ## What it is not

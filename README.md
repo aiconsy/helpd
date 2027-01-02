@@ -4,7 +4,7 @@ HelpD is a multilingual factory logistics support **prototype** for workers, fir
 
 ## Current status
 
-The worker interface is a local demonstration: issues are kept in the browser's `localStorage`, and nothing is shared between users or devices. The FLS interface uses mock data. The admin settings screen saves its values in the same `localStorage` and reads them back after a reload. There is no authentication, no backend, and no production data synchronisation. Do not use this prototype for operational incident handling.
+The worker interface is a local demonstration: issues are kept in the browser's `localStorage`, and nothing is shared between users or devices. The FLS interface uses mock data; on an issue, a photo can be picked from the device and is only previewed in the page, never stored or uploaded. The admin settings screen saves its values in the same `localStorage` and reads them back after a reload. There is no authentication, no backend, and no production data synchronisation. Do not use this prototype for operational incident handling.
 
 The PWA service worker (Serwist) precaches the build's assets and uses network-first for navigations, so a reload may work offline, but offline use is not guaranteed or tested.
 

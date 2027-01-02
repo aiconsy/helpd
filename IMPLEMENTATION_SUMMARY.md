@@ -8,7 +8,7 @@ What the prototype actually does, and how. For how to run it, see [README.md](RE
 | --- | --- | --- |
 | Role picker | `/{locale}` | static |
 | Worker | `/{locale}/worker` | `localStorage` (`helpd-workplace`, `helpd-issue-history`) |
-| FLS | `/{locale}/fls` | mock issues in component state; escalations written to `helpd-escalated-issues` |
+| FLS | `/{locale}/fls` | mock issues in component state; escalations written to `helpd-escalated-issues`; a picked photo stays in component state |
 | Admin | `/{locale}/admin` | mock analytics; reads `helpd-escalated-issues` |
 
 ## Live timers
@@ -24,6 +24,10 @@ What the prototype actually does, and how. For how to run it, see [README.md](RE
 - `parseIssueHistory` / `parseEscalatedIssues` validate each entry, so one damaged record cannot hide the whole history.
 
 Worker state is derived, not duplicated: the active issue is the entry in the history whose status is `active`, so the timer and the history cannot drift apart. Nothing is written to `localStorage` on mount.
+
+## Photos on the FLS screen
+
+The photo button opens the device's file picker (`<input type="file" accept="image/*" capture="environment">`, so a phone offers the camera). The chosen file becomes an object URL that is shown in the page and revoked when it is replaced, removed or the screen unmounts. It is never written to `localStorage` and never sent anywhere; there is no upload endpoint in this prototype.
 
 ## Escalation flow
 
@@ -47,4 +51,4 @@ This only works within one browser. There is no server, no account, and no synch
 
 ## Not implemented
 
-Authentication, a real backend, real-time sync between users, push notifications, photo capture, and analytics beyond mock numbers.
+Authentication, a real backend, real-time sync between users, push notifications, and analytics beyond mock numbers.
